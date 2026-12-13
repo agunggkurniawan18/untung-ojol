@@ -22,6 +22,29 @@ export async function shareJsonFile(fileName: string, contents: string): Promise
   });
 }
 
+export async function shareBinaryFile(
+  fileName: string,
+  base64: string,
+  mimeType: string,
+): Promise<void> {
+  const directory = FileSystem.cacheDirectory;
+  if (!directory) throw new Error('Penyimpanan sementara tidak tersedia.');
+
+  const uri = `${directory}${fileName}`;
+  await FileSystem.writeAsStringAsync(uri, base64, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Berbagi file tidak tersedia di perangkat ini.');
+  }
+
+  await Sharing.shareAsync(uri, {
+    mimeType,
+    dialogTitle: 'Simpan file Untung Ojol',
+  });
+}
+
 export async function pickJsonFile(): Promise<{ text: string; name: string } | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: ['application/json', 'text/plain', '*/*'],

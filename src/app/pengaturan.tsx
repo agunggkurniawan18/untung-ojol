@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { buildExport, exportFileName, parseExport, serializeExport } from '../core/backup';
+import { buildWorkbook, excelFileName } from '../core/export/excel';
+import { buildXlsx, bytesToBase64 } from '../core/export/xlsx';
 import { formatRupiah, parseRupiahText } from '../core/money';
 import { MONTH_NAMES } from '../core/period';
 import type { ScanProvider, Snapshot } from '../core/types';
 import { getDb } from '../data/expo-db';
 import { loadSnapshot, replaceAll } from '../data/snapshot';
-import { pickJsonFile, shareJsonFile } from '../services/files';
+import { pickJsonFile, shareBinaryFile, shareJsonFile } from '../services/files';
 import { getApiKey, maskKey, setApiKey } from '../services/secrets';
 import { currentLocalDate, describeError, useLedger } from '../state/store';
 import {
@@ -49,7 +51,7 @@ const PROVIDER_MODEL_NOTE: Record<ScanProvider, string> = {
 };
 const STALE_AFTER_DAYS = 7;
 
-type Job = 'target' | 'provider' | 'key' | 'model' | 'export' | 'import' | null;
+type Job = 'target' | 'provider' | 'key' | 'model' | 'export' | 'excel' | 'import' | null;
 
 /** Age of the last backup in whole local days, or null when it never happened (or is unreadable). */
 function backupAgeDays(lastExportAt: string | null, now: number): number | null {
@@ -71,6 +73,10 @@ function formatBackupTime(lastExportAt: string | null): string {
 export default function PengaturanScreen() {
   const settings = useLedger((state) => state.settings);
   const updateSettings = useLedger((state) => state.updateSettings);
+  const transactions = useLedger((state) => state.transactions);
+  const categories = useLedger((state) => state.categories);
+  const wallets = useLedger((state) => state.wallets);
+  const shifts = useLedger((state) => state.shifts);
 
   const [targetDraft, setTargetDraft] = useState<string | null>(null);
   const [keyDraft, setKeyDraft] = useState('');
@@ -256,6 +262,30 @@ export default function PengaturanScreen() {
       await shareJsonFile(fileName, serializeExport(buildExport(snapshot, exportedAt)));
       await updateSettings({ lastExportAt: exportedAt });
       setNotice(`Cadangan dibuat: ${fileName} (${snapshot.transactions.length} transaksi).`);
+    } catch (caught) {
+      setError(describeError(caught));
+    } finally {
+      setJob(null);
+    }
+  }
+
+  async function exportExcel() {
+    if (busy) return;
+    if (transactions.length === 0) {
+      setError('Belum ada transaksi untuk diekspor.');
+      return;
+    }
+    begin('excel');
+    try {
+      const sheets = buildWorkbook(transactions, categories, wallets, shifts);
+      const bytes = buildXlsx(sheets);
+      const fileName = excelFileName(currentLocalDate());
+      await shareBinaryFile(
+        fileName,
+        bytesToBase64(bytes),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      setNotice(`File Excel dibuat: ${fileName} (${transactions.length} transaksi).`);
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -535,6 +565,18 @@ export default function PengaturanScreen() {
           Export membuat satu file JSON berisi dompet, kategori, transaksi, shift, dan pengaturan.
           Import mengganti seluruh data di HP ini dengan isi file tersebut.
         </AppText>
+        <Button
+          label={job === 'excel' ? 'Menyiapkan Excel…' : 'Export ke Excel (.xlsx)'}
+          variant="secondary"
+          loading={job === 'excel'}
+          disabled={busy || transactions.length === 0}
+          onPress={() => void exportExcel()}
+        />
+        <AppText variant="caption" tone="dim">
+          Dua sheet: Transaksi (satu baris per transaksi, nominal sebagai angka) dan Ringkasan
+          Harian. Bisa langsung dibuka di Excel atau Google Sheets.
+        </AppText>
+        <Divider />
         <Button
           label={job === 'export' ? 'Menyiapkan file…' : 'Export / bagikan cadangan'}
           loading={job === 'export'}

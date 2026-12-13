@@ -45,6 +45,18 @@ npx expo lint               # lint
 npx expo export -p android  # bundle gate, no device or SDK required
 ```
 
+## Export
+
+- **JSON** (`Pengaturan → Export / bagikan cadangan`) is the full backup: wallets, categories,
+  transactions, shifts, settings. Import restores it wholesale.
+- **Excel** (`Pengaturan → Export ke Excel (.xlsx)`) is for reading and reporting: sheet
+  `Transaksi` (one row per transaction, amounts as real numbers with a rupiah format, expenses
+  negative, cairkan marked as a transfer) and sheet `Ringkasan Harian` (income, expense, untung,
+  cairkan, count per day, plus a TOTAL row). Opens in Excel, LibreOffice, and Google Sheets.
+
+The workbook is written by a small OOXML generator in `src/core/export` (zip via `fflate`), so
+there is no native module and no server involved.
+
 ## Shape
 
 | Path | Holds |
