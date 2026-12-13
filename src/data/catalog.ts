@@ -76,7 +76,8 @@ function parseString(raw: string | undefined, fallback: string): string {
 
 function parseProvider(raw: string | undefined): ScanProvider {
   const value = parseString(raw, DEFAULT_SCAN_PROVIDER);
-  return value === 'deepseek' || value === 'openrouter' ? value : 'gemini';
+  if (value === 'deepseek' || value === 'openrouter' || value === 'ondevice') return value;
+  return 'gemini';
 }
 
 export async function getRawSettings(db: Db): Promise<Record<string, string>> {

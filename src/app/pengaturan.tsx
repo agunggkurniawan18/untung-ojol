@@ -25,18 +25,21 @@ import { colors, radius, space } from '../ui/theme';
 const DAY_MS = 86_400_000;
 
 const PROVIDER_LABEL: Record<ScanProvider, string> = {
+  ondevice: 'Di HP',
   gemini: 'Gemini',
   deepseek: 'DeepSeek',
   openrouter: 'Gratis',
 };
 
 const PROVIDER_KEY_HINT: Record<ScanProvider, string> = {
+  ondevice: 'Tidak perlu API key dan tidak perlu internet. Gambar dibaca langsung oleh HP.',
   gemini: 'Key dari aistudio.google.com → Get API key. Ada kuota gratis harian.',
   deepseek: 'Key dari platform.deepseek.com → API keys. Berbayar per pemakaian.',
   openrouter: 'Key dari openrouter.ai/keys. Pilih model berakhiran :free supaya tidak kena biaya.',
 };
 
 const PROVIDER_MODEL_NOTE: Record<ScanProvider, string> = {
+  ondevice: 'Pembacaan memakai mesin teks bawaan Android (ML Kit), jadi tidak ada model yang bisa dipilih.',
   gemini:
     'Model Gemini yang dipakai membaca screenshot. Biarkan default kecuali scan mulai gagal setelah layanan berubah.',
   deepseek:
@@ -90,13 +93,17 @@ export default function PengaturanScreen() {
       ? settings.deepseekModel
       : provider === 'openrouter'
         ? settings.openrouterModel
-        : settings.geminiModel;
+        : provider === 'ondevice'
+          ? 'mlkit-text-recognition'
+          : settings.geminiModel;
   const defaultModel =
     provider === 'deepseek'
       ? DEFAULT_DEEPSEEK_MODEL
       : provider === 'openrouter'
         ? DEFAULT_OPENROUTER_MODEL
-        : DEFAULT_MODEL;
+        : provider === 'ondevice'
+          ? 'mlkit-text-recognition'
+          : DEFAULT_MODEL;
 
   useEffect(() => {
     let active = true;
@@ -403,9 +410,10 @@ export default function PengaturanScreen() {
         </AppText>
         <Segmented
           options={[
+            { value: 'ondevice' as const, label: 'Di HP' },
             { value: 'gemini' as const, label: 'Gemini' },
             { value: 'openrouter' as const, label: 'Gratis' },
-            { value: 'deepseek' as const, label: 'DeepSeek' },
+            { value: 'deepseek' as const, label: 'Bayar' },
           ]}
           value={provider}
           onChange={(next) => void changeProvider(next)}
@@ -415,6 +423,19 @@ export default function PengaturanScreen() {
         </AppText>
       </Card>
 
+      {provider === 'ondevice' ? (
+        <Card>
+          <AppText variant="heading">Tanpa key, tanpa internet</AppText>
+          <AppText variant="body" tone="muted">
+            Gambar dibaca di HP dengan ML Kit. Tidak ada data yang dikirim keluar. Hasilnya lebih
+            kasar daripada model AI: nominal dan waktu biasanya benar, judul kadang terpotong, jadi
+            periksa di layar Konfirmasi scan sebelum menyimpan.
+          </AppText>
+        </Card>
+      ) : null}
+
+      {provider === 'ondevice' ? null : (
+      <>
       <SectionLabel>SCAN RIWAYAT</SectionLabel>
       <Card>
         <View style={styles.rowBetween}>
@@ -498,6 +519,8 @@ export default function PengaturanScreen() {
           Tersimpan: {activeModel}
         </AppText>
       </Card>
+      </>
+      )}
 
       <SectionLabel>CADANGAN</SectionLabel>
       <Card>

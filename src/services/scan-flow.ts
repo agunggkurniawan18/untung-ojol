@@ -1,6 +1,7 @@
 import { markDuplicates } from '../core/scan/dedupe';
 import { normalizeScanRows } from '../core/scan/normalize';
 import type { Category, ScanDraft, ScanProvider, Transaction } from '../core/types';
+import { readImageOnDevice } from './ocr';
 import { ScanError, buildPrompt, extractTransactions } from './scan-ai';
 import { pickImage, prepareImage, type PickSource } from './images';
 import { getApiKey } from './secrets';
@@ -41,6 +42,12 @@ const EMPTY_MESSAGE: Record<ScanFlowSource, string> = {
 
 const FALLBACK_MESSAGE = 'Scan gagal. Coba lagi.';
 
+const ON_DEVICE_EMPTY =
+  'Tidak ada nominal yang terbaca di gambar ini. Coba screenshot yang lebih tajam, atau ketik transaksinya manual.';
+
+const ON_DEVICE_FAILED =
+  'Pembacaan di HP gagal. Coba lagi dengan gambar lain, atau pakai provider lain di Pengaturan.';
+
 function sourceOf(pick: PickSource): ScanFlowSource {
   return pick === 'screenshot' ? 'screenshot' : 'receipt';
 }
@@ -75,34 +82,46 @@ export async function runScanFlow(
   options.onStage?.('prepare');
   const image = await guarded(() => prepareImage(uri));
 
-  const apiKey = await getApiKey(ctx.provider);
-  if (!apiKey) {
-    throw new ScanError('no_key', 'API key scan belum diisi. Buka Pengaturan untuk mengisinya.');
-  }
-
   options.onStage?.('read');
-  const rows = await guarded(() =>
-    extractTransactions({
-      provider: ctx.provider,
-      apiKey,
-      model:
-        ctx.provider === 'deepseek'
-          ? ctx.deepseekModel
-          : ctx.provider === 'openrouter'
-            ? ctx.openrouterModel
-            : ctx.geminiModel,
-      imageBase64: image.base64,
-      mimeType: image.mimeType,
-      prompt: buildPrompt({
-        today: ctx.today,
-        tzOffsetMinutes: ctx.tzOffsetMinutes,
-        categoryNames: ctx.categories.map((category) => category.name),
-        source,
-      }),
-    }),
-  );
 
-  if (rows.length === 0) throw new ScanError('empty', EMPTY_MESSAGE[source]);
+  let rows;
+  if (ctx.provider === 'ondevice') {
+    try {
+      const ocr = await readImageOnDevice(image.uri, { source, today: ctx.today });
+      rows = ocr.rows;
+    } catch {
+      throw new ScanError('bad_response', ON_DEVICE_FAILED);
+    }
+    if (rows.length === 0) throw new ScanError('empty', ON_DEVICE_EMPTY);
+  } else {
+    const apiKey = await getApiKey(ctx.provider);
+    if (!apiKey) {
+      throw new ScanError('no_key', 'API key scan belum diisi. Buka Pengaturan untuk mengisinya.');
+    }
+
+    rows = await guarded(() =>
+      extractTransactions({
+        provider: ctx.provider,
+        apiKey,
+        model:
+          ctx.provider === 'deepseek'
+            ? ctx.deepseekModel
+            : ctx.provider === 'openrouter'
+              ? ctx.openrouterModel
+              : ctx.geminiModel,
+        imageBase64: image.base64,
+        mimeType: image.mimeType,
+        prompt: buildPrompt({
+          today: ctx.today,
+          tzOffsetMinutes: ctx.tzOffsetMinutes,
+          categoryNames: ctx.categories.map((category) => category.name),
+          source,
+        }),
+      }),
+    );
+
+    if (rows.length === 0) throw new ScanError('empty', EMPTY_MESSAGE[source]);
+  }
 
   const drafts = normalizeScanRows(rows, {
     today: ctx.today,

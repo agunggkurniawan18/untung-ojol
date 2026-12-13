@@ -9,7 +9,7 @@ export interface NormalizeContext {
   categories: Category[];
 }
 
-const EXPENSE_HINTS = [
+export const EXPENSE_HINTS = [
   'bensin',
   'bbm',
   'pertalite',

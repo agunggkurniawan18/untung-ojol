@@ -13,15 +13,17 @@ pnpm install
 npx expo start          # then scan the QR with Expo Go on the phone
 ```
 
-No Android SDK is needed for this path: everything in v1 is JavaScript plus modules Expo Go already
-bundles. If a native module is ever added, build with EAS instead of locally.
+The scan feature uses a native OCR module, so the app needs an EAS build (see `eas.json`,
+`--profile preview`). Expo Go can no longer run it: install the APK on the phone instead.
 
 ## Scan
 
 Scanning screenshots and receipts calls a vision model from the phone with your own key. Two
 providers are supported, switchable in Pengaturan:
 
-- **Gemini** (`gemini-2.5-flash`) — free daily quota, the default. Key from Google AI Studio.
+- **Di HP** — ML Kit text recognition on the device. No key, no account, no internet, image never
+  leaves the phone. Lower accuracy than a vision model; the confirmation screen is mandatory.
+- **Gemini** (`gemini-2.5-flash`) — free daily quota. Key from Google AI Studio.
 - **Gratis (OpenRouter)** — same OpenAI-compatible shape, free vision models such as
   `nvidia/nemotron-3.5-super-vl:free`. Key from `openrouter.ai/keys`, daily rate limit, no cost.
 - **DeepSeek** (`deepseek-flash`) — OpenAI-compatible, image via base64 `image_url`, billed per use.

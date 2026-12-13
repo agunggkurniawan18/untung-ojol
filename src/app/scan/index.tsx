@@ -69,15 +69,25 @@ export default function ScanScreen() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
 
+  const provider = settings.scanProvider;
+  const [keyProvider, setKeyProvider] = useState<typeof provider | null>(null);
+
   useEffect(() => {
     let active = true;
-    void getApiKey().then((key) => {
-      if (active) setHasKey(Boolean(key));
+    if (provider === 'ondevice') {
+      return () => {
+        active = false;
+      };
+    }
+    void getApiKey(provider).then((key) => {
+      if (!active) return;
+      setKeyProvider(provider);
+      setHasKey(Boolean(key));
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [provider]);
 
   const start = async (pick: PickSource) => {
     if (busy) return;
@@ -142,16 +152,20 @@ export default function ScanScreen() {
           membaca nominal, tanggal, dan judulnya, lalu menampilkan draf di layar Konfirmasi scan.
           Tidak ada yang tersimpan sebelum kamu menekan Simpan.
         </AppText>
+        <AppText variant="caption" tone="dim">
+          {provider === 'ondevice'
+            ? 'Pembacaan: Di HP (offline, tanpa key).'
+            : `Pembacaan: ${provider === 'deepseek' ? 'DeepSeek' : provider === 'openrouter' ? 'OpenRouter (gratis)' : 'Gemini'} · ubah di Pengaturan.`}
+        </AppText>
       </Card>
 
-      {hasKey === false ? (
+      {provider !== 'ondevice' && keyProvider === provider && hasKey === false ? (
         <Card tone="accent">
           <AppText variant="label" tone="accent">
             API key scan belum diisi
           </AppText>
           <AppText variant="body" tone="muted">
-            Scan butuh API key Gemini. Tanpa key, semua fitur lain tetap jalan — catat manual lewat
-            tombol +.
+            {`Scan dengan ${provider === 'deepseek' ? 'DeepSeek' : provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} butuh API key. Tanpa key, semua fitur lain tetap jalan — catat manual lewat tombol +, atau ganti ke pembacaan Di HP yang tidak butuh key.`}
           </AppText>
           <Button
             label="Buka Pengaturan"

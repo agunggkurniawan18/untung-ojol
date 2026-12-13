@@ -72,7 +72,7 @@ export interface ScanDraft {
   duplicateOf: string | null;
 }
 
-export type ScanProvider = 'gemini' | 'deepseek' | 'openrouter';
+export type ScanProvider = 'gemini' | 'deepseek' | 'openrouter' | 'ondevice';
 
 export interface Settings {
   targetHarian: number;

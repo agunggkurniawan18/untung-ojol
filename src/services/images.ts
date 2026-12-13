@@ -7,6 +7,8 @@ export type PickSource = 'screenshot' | 'receipt' | 'receipt_gallery';
 export interface PreparedImage {
   base64: string;
   mimeType: string;
+  /** Local file of the downscaled image; on-device OCR reads this directly. */
+  uri: string;
 }
 
 export async function pickImage(source: PickSource): Promise<string | null> {
@@ -43,5 +45,5 @@ export async function prepareImage(uri: string): Promise<PreparedImage> {
   });
 
   if (!saved.base64) throw new Error('Gambar tidak bisa dibaca. Coba pilih gambar lain.');
-  return { base64: saved.base64, mimeType: 'image/jpeg' };
+  return { base64: saved.base64, mimeType: 'image/jpeg', uri: saved.uri };
 }
