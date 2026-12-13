@@ -76,6 +76,42 @@ describe('buildProviderRequest — deepseek', () => {
   });
 });
 
+describe('buildProviderRequest — openrouter (free models)', () => {
+  const call: ScanCall = {
+    ...baseCall,
+    provider: 'openrouter',
+    model: 'nvidia/nemotron-3.5-super-vl:free',
+  };
+  const request = buildProviderRequest(call, true);
+
+  it('uses the OpenRouter chat completions endpoint', () => {
+    expect(request.url).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(request.headers.Authorization).toBe('Bearer kunci');
+    expect(request.headers['X-Title']).toBe('Untung Ojol');
+  });
+
+  it('keeps the model id verbatim, including the :free suffix', () => {
+    const body = request.body as { model: string; messages: { content: unknown[] }[] };
+    expect(body.model).toBe('nvidia/nemotron-3.5-super-vl:free');
+    expect(body.messages[0].content[1]).toEqual({
+      type: 'image_url',
+      image_url: { url: 'data:image/jpeg;base64,AAAA', detail: 'high' },
+    });
+  });
+
+  it('asks for a json object like the other OpenAI-compatible provider', () => {
+    expect((request.body as { response_format?: unknown }).response_format).toEqual({
+      type: 'json_object',
+    });
+  });
+
+  it('reads OpenRouter responses through the same choices shape', () => {
+    expect(
+      extractResponseText('openrouter', { choices: [{ message: { content: '{"x":1}' } }] }),
+    ).toBe('{"x":1}');
+  });
+});
+
 describe('extractResponseText', () => {
   it('reads gemini candidates', () => {
     const payload = { candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }] };

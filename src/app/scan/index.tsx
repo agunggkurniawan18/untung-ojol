@@ -96,6 +96,7 @@ export default function ScanScreen() {
           provider: settings.scanProvider,
           geminiModel: settings.geminiModel,
           deepseekModel: settings.deepseekModel,
+          openrouterModel: settings.openrouterModel,
         },
         { onStage: (stage) => setBusy({ pick, stage }) },
       );

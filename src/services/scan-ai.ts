@@ -31,6 +31,7 @@ export interface ProviderRequest {
 
 export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
 export const DEEPSEEK_DEFAULT_MODEL = 'deepseek-flash';
+export const OPENROUTER_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -85,12 +86,23 @@ function geminiRequest(call: ScanCall, withSchema: boolean): ProviderRequest {
   };
 }
 
-function deepseekRequest(call: ScanCall, withJsonMode: boolean): ProviderRequest {
+interface OpenAiCompatibleOptions {
+  url: string;
+  extraHeaders?: Record<string, string>;
+}
+
+/** DeepSeek and OpenRouter both speak the OpenAI chat-completions dialect. */
+function openAiCompatibleRequest(
+  call: ScanCall,
+  withJsonMode: boolean,
+  options: OpenAiCompatibleOptions,
+): ProviderRequest {
   return {
-    url: 'https://api.deepseek.com/chat/completions',
+    url: options.url,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${call.apiKey}`,
+      ...(options.extraHeaders ?? {}),
     },
     body: {
       model: call.model,
@@ -117,19 +129,32 @@ function deepseekRequest(call: ScanCall, withJsonMode: boolean): ProviderRequest
   };
 }
 
+function deepseekRequest(call: ScanCall, withJsonMode: boolean): ProviderRequest {
+  return openAiCompatibleRequest(call, withJsonMode, {
+    url: 'https://api.deepseek.com/chat/completions',
+  });
+}
+
+function openrouterRequest(call: ScanCall, withJsonMode: boolean): ProviderRequest {
+  return openAiCompatibleRequest(call, withJsonMode, {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    extraHeaders: { 'X-Title': 'Untung Ojol' },
+  });
+}
+
 /**
  * Pure request builder for every supported provider, so the wire format can be tested
  * without network access. `strict: false` is the retry shape used when a provider
  * rejects structured-output options after an API change.
  */
 export function buildProviderRequest(call: ScanCall, strict = true): ProviderRequest {
-  return call.provider === 'deepseek'
-    ? deepseekRequest(call, strict)
-    : geminiRequest(call, strict);
+  if (call.provider === 'deepseek') return deepseekRequest(call, strict);
+  if (call.provider === 'openrouter') return openrouterRequest(call, strict);
+  return geminiRequest(call, strict);
 }
 
 export function extractResponseText(provider: ScanProvider, payload: unknown): string {
-  if (provider === 'deepseek') {
+  if (provider !== 'gemini') {
     const choices = (payload as { choices?: { message?: { content?: unknown } }[] }).choices;
     const content = choices?.[0]?.message?.content;
     if (typeof content === 'string') return content.trim();
@@ -225,7 +250,8 @@ function statusError(provider: ScanProvider, status: number): ScanError | null {
     return new ScanError('rate', 'Kuota scan sedang penuh. Coba lagi beberapa saat.');
   }
   if (!status.toString().startsWith('2')) {
-    const name = provider === 'deepseek' ? 'DeepSeek' : 'Gemini';
+    const name =
+      provider === 'deepseek' ? 'DeepSeek' : provider === 'openrouter' ? 'OpenRouter' : 'Gemini';
     return new ScanError('bad_response', `${name} menolak permintaan (${status}).`);
   }
   return null;

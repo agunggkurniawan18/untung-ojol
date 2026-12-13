@@ -22,6 +22,8 @@ Scanning screenshots and receipts calls a vision model from the phone with your 
 providers are supported, switchable in Pengaturan:
 
 - **Gemini** (`gemini-2.5-flash`) — free daily quota, the default. Key from Google AI Studio.
+- **Gratis (OpenRouter)** — same OpenAI-compatible shape, free vision models such as
+  `nvidia/nemotron-3.5-super-vl:free`. Key from `openrouter.ai/keys`, daily rate limit, no cost.
 - **DeepSeek** (`deepseek-flash`) — OpenAI-compatible, image via base64 `image_url`, billed per use.
   Key from `platform.deepseek.com`.
 

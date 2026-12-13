@@ -13,12 +13,37 @@ import { loadSnapshot, replaceAll } from '../data/snapshot';
 import { pickJsonFile, shareJsonFile } from '../services/files';
 import { getApiKey, maskKey, setApiKey } from '../services/secrets';
 import { currentLocalDate, describeError, useLedger } from '../state/store';
-import { DEFAULT_DEEPSEEK_MODEL, DEFAULT_MODEL } from '../data/catalog';
+import {
+  DEFAULT_DEEPSEEK_MODEL,
+  DEFAULT_MODEL,
+  DEFAULT_OPENROUTER_MODEL,
+} from '../data/catalog';
 import { Segmented } from '../ui/parts';
 import { AppText, Button, Card, Divider, ErrorNote, Screen, SectionLabel } from '../ui/primitives';
 import { colors, radius, space } from '../ui/theme';
 
 const DAY_MS = 86_400_000;
+
+const PROVIDER_LABEL: Record<ScanProvider, string> = {
+  gemini: 'Gemini',
+  deepseek: 'DeepSeek',
+  openrouter: 'Gratis',
+};
+
+const PROVIDER_KEY_HINT: Record<ScanProvider, string> = {
+  gemini: 'Key dari aistudio.google.com → Get API key. Ada kuota gratis harian.',
+  deepseek: 'Key dari platform.deepseek.com → API keys. Berbayar per pemakaian.',
+  openrouter: 'Key dari openrouter.ai/keys. Pilih model berakhiran :free supaya tidak kena biaya.',
+};
+
+const PROVIDER_MODEL_NOTE: Record<ScanProvider, string> = {
+  gemini:
+    'Model Gemini yang dipakai membaca screenshot. Biarkan default kecuali scan mulai gagal setelah layanan berubah.',
+  deepseek:
+    'Model DeepSeek yang dipakai membaca gambar. "deepseek-flash" menerima gambar base64 dan cukup untuk screenshot riwayat.',
+  openrouter:
+    'Model lewat OpenRouter. Pilih yang berakhiran :free (contoh nemotron-3.5-super-vl:free). Model gratis punya kuota harian dan antrean.',
+};
 const STALE_AFTER_DAYS = 7;
 
 type Job = 'target' | 'provider' | 'key' | 'model' | 'export' | 'import' | null;
@@ -60,8 +85,18 @@ export default function PengaturanScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const provider: ScanProvider = settings.scanProvider;
-  const activeModel = provider === 'deepseek' ? settings.deepseekModel : settings.geminiModel;
-  const defaultModel = provider === 'deepseek' ? DEFAULT_DEEPSEEK_MODEL : DEFAULT_MODEL;
+  const activeModel =
+    provider === 'deepseek'
+      ? settings.deepseekModel
+      : provider === 'openrouter'
+        ? settings.openrouterModel
+        : settings.geminiModel;
+  const defaultModel =
+    provider === 'deepseek'
+      ? DEFAULT_DEEPSEEK_MODEL
+      : provider === 'openrouter'
+        ? DEFAULT_OPENROUTER_MODEL
+        : DEFAULT_MODEL;
 
   useEffect(() => {
     let active = true;
@@ -90,11 +125,7 @@ export default function PengaturanScreen() {
     try {
       await updateSettings({ scanProvider: next });
       setModelEdit(null);
-      setNotice(
-        next === 'deepseek'
-          ? 'Scan sekarang memakai DeepSeek. Isi API key DeepSeek di bawah.'
-          : 'Scan sekarang memakai Gemini.',
-      );
+      setNotice(`Scan sekarang memakai ${PROVIDER_LABEL[next]}.`);
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -147,7 +178,7 @@ export default function PengaturanScreen() {
       setKeyInfo({ provider, mask: maskKey(value), has: true });
       setKeyDraft('');
       setNotice(
-        `API key ${provider === 'deepseek' ? 'DeepSeek' : 'Gemini'} tersimpan. Coba scan sekali untuk memastikan key benar.`,
+        `API key ${PROVIDER_LABEL[provider]} tersimpan. Coba scan sekali untuk memastikan key benar.`,
       );
     } catch (caught) {
       setError(describeError(caught));
@@ -191,7 +222,11 @@ export default function PengaturanScreen() {
       begin('model');
       try {
         await updateSettings(
-          provider === 'deepseek' ? { deepseekModel: value } : { geminiModel: value },
+          provider === 'deepseek'
+            ? { deepseekModel: value }
+            : provider === 'openrouter'
+              ? { openrouterModel: value }
+              : { geminiModel: value },
         );
         setModelEdit(null);
         setNotice(`Model scan disimpan: ${value}.`);
@@ -362,22 +397,21 @@ export default function PengaturanScreen() {
       <SectionLabel>LAYANAN SCAN</SectionLabel>
       <Card>
         <AppText variant="body" tone="muted">
-          Pembaca screenshot dan struk. Gemini punya kuota gratis harian; DeepSeek dibayar per
-          pemakaian tapi biasanya lebih murah per gambar. Keduanya hanya menerima gambar yang kamu
-          pilih.
+          Pembaca screenshot dan struk. Pilih yang gratis kalau tidak mau keluar biaya: Gemini punya
+          kuota gratis harian, dan OpenRouter menyediakan model vision berakhiran <AppText variant="caption">:free</AppText>.
+          DeepSeek berbayar per pemakaian. Ketiganya hanya menerima gambar yang kamu pilih.
         </AppText>
         <Segmented
           options={[
             { value: 'gemini' as const, label: 'Gemini' },
+            { value: 'openrouter' as const, label: 'Gratis' },
             { value: 'deepseek' as const, label: 'DeepSeek' },
           ]}
           value={provider}
           onChange={(next) => void changeProvider(next)}
         />
         <AppText variant="caption" tone="dim">
-          {provider === 'deepseek'
-            ? 'Key dari platform.deepseek.com → API keys.'
-            : 'Key dari aistudio.google.com → Get API key.'}
+          {PROVIDER_KEY_HINT[provider]}
         </AppText>
       </Card>
 
@@ -385,7 +419,7 @@ export default function PengaturanScreen() {
       <Card>
         <View style={styles.rowBetween}>
           <AppText variant="heading">
-            {provider === 'deepseek' ? 'API key DeepSeek' : 'API key Gemini'}
+            {`API key ${PROVIDER_LABEL[provider]}`}
           </AppText>
           <AppText variant="caption" tone={hasKey ? 'muted' : 'dim'}>
             {keyMask}
@@ -399,7 +433,7 @@ export default function PengaturanScreen() {
           <TextInput
             value={keyDraft}
             onChangeText={setKeyDraft}
-            placeholder={provider === 'deepseek' ? 'sk-...' : 'AIza...'}
+            placeholder={provider === 'deepseek' ? 'sk-...' : provider === 'openrouter' ? 'sk-or-...' : 'AIza...'}
             placeholderTextColor={colors.textDim}
             secureTextEntry
             autoCapitalize="none"
@@ -437,9 +471,7 @@ export default function PengaturanScreen() {
       <SectionLabel>MODEL SCAN</SectionLabel>
       <Card>
         <AppText variant="body" tone="muted">
-          {provider === 'deepseek'
-            ? 'Model DeepSeek yang dipakai membaca gambar. "deepseek-flash" menerima gambar base64 dan sudah cukup untuk screenshot riwayat.'
-            : 'Model Gemini yang dipakai membaca screenshot. Biarkan default kecuali scan mulai gagal setelah layanan berubah.'}
+          {PROVIDER_MODEL_NOTE[provider]}
         </AppText>
         <View style={styles.inputRow}>
           <TextInput

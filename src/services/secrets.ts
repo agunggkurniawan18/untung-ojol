@@ -5,6 +5,7 @@ import type { ScanProvider } from '../core/types';
 const KEYS: Record<ScanProvider, string> = {
   gemini: 'untung_ojol_gemini_key',
   deepseek: 'untung_ojol_deepseek_key',
+  openrouter: 'untung_ojol_openrouter_key',
 };
 
 export async function getApiKey(provider: ScanProvider = 'gemini'): Promise<string | null> {

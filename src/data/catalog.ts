@@ -50,6 +50,7 @@ export async function listCategories(db: Db): Promise<Category[]> {
 export const DEFAULT_TARGET_HARIAN = 150_000;
 export const DEFAULT_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_DEEPSEEK_MODEL = 'deepseek-flash';
+export const DEFAULT_OPENROUTER_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 export const DEFAULT_SCAN_PROVIDER: ScanProvider = 'gemini';
 
 function parseNumber(raw: string | undefined, fallback: number): number {
@@ -73,6 +74,11 @@ function parseString(raw: string | undefined, fallback: string): string {
   }
 }
 
+function parseProvider(raw: string | undefined): ScanProvider {
+  const value = parseString(raw, DEFAULT_SCAN_PROVIDER);
+  return value === 'deepseek' || value === 'openrouter' ? value : 'gemini';
+}
+
 export async function getRawSettings(db: Db): Promise<Record<string, string>> {
   const rows = await db.all<{ key: string; value: string }>('SELECT key, value FROM settings');
   const result: Record<string, string> = {};
@@ -84,10 +90,10 @@ export async function loadSettings(db: Db): Promise<Settings> {
   const raw = await getRawSettings(db);
   return {
     targetHarian: parseNumber(raw.target_harian, DEFAULT_TARGET_HARIAN),
-    scanProvider:
-      parseString(raw.scan_provider, DEFAULT_SCAN_PROVIDER) === 'deepseek' ? 'deepseek' : 'gemini',
+    scanProvider: parseProvider(raw.scan_provider),
     geminiModel: parseString(raw.gemini_model, DEFAULT_MODEL),
     deepseekModel: parseString(raw.deepseek_model, DEFAULT_DEEPSEEK_MODEL),
+    openrouterModel: parseString(raw.openrouter_model, DEFAULT_OPENROUTER_MODEL),
     lastExportAt: raw.last_export_at ? parseString(raw.last_export_at, '') || null : null,
   };
 }

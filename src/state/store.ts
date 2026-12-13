@@ -6,6 +6,7 @@ import type { Category, Settings, Shift, Transaction, Wallet } from '../core/typ
 import {
   DEFAULT_DEEPSEEK_MODEL,
   DEFAULT_MODEL,
+  DEFAULT_OPENROUTER_MODEL,
   DEFAULT_SCAN_PROVIDER,
   DEFAULT_TARGET_HARIAN,
   listCategories,
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scanProvider: DEFAULT_SCAN_PROVIDER,
   geminiModel: DEFAULT_MODEL,
   deepseekModel: DEFAULT_DEEPSEEK_MODEL,
+  openrouterModel: DEFAULT_OPENROUTER_MODEL,
   lastExportAt: null,
 };
 
@@ -229,6 +231,9 @@ export const useLedger = create<LedgerState>((set, get) => ({
     }
     if (patch.deepseekModel !== undefined) {
       await setSetting(db, 'deepseek_model', patch.deepseekModel);
+    }
+    if (patch.openrouterModel !== undefined) {
+      await setSetting(db, 'openrouter_model', patch.openrouterModel);
     }
     if (patch.lastExportAt !== undefined) {
       await setSetting(db, 'last_export_at', patch.lastExportAt ?? '');

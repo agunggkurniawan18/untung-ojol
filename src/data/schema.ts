@@ -107,7 +107,12 @@ INSERT INTO settings (key, value) VALUES ('deepseek_model', '"deepseek-flash"')
   ON CONFLICT(key) DO NOTHING;
 `;
 
-const MIGRATIONS: string[] = [MIGRATION_001, MIGRATION_002];
+const MIGRATION_003 = `
+INSERT INTO settings (key, value) VALUES ('openrouter_model', '"nvidia/nemotron-3.5-super-vl:free"')
+  ON CONFLICT(key) DO NOTHING;
+`;
+
+const MIGRATIONS: string[] = [MIGRATION_001, MIGRATION_002, MIGRATION_003];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.length;
 

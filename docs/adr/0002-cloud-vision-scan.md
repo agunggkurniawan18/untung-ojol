@@ -50,6 +50,10 @@ Pengaturan, each with its own key in the keychain:
 - **DeepSeek** (`deepseek-flash`) — OpenAI-compatible `/chat/completions`, image sent as a
   base64 `image_url` part, `response_format: {"type":"json_object"}`. Docs confirm the model
   reads text from screenshots.
+- **OpenRouter** — same OpenAI-compatible dialect, so the request builder is shared. This is the
+  free path: OpenRouter lists vision models with a `:free` suffix (`nvidia/nemotron-3.5-super-vl:free`
+  is the default), rate limited per day but zero cost. The UI labels it "Gratis" so the driver
+  never has to reason about which endpoint is which.
 
 What this changes in the code: the request shapes are built by a pure function
 (`buildProviderRequest`) so the wire format is unit-tested without network, and the HTTP adapter

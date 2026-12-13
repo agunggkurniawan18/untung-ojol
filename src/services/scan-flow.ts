@@ -17,6 +17,7 @@ export interface ScanFlowContext {
   provider: ScanProvider;
   geminiModel: string;
   deepseekModel: string;
+  openrouterModel: string;
 }
 
 export type ScanStage = 'prepare' | 'read';
@@ -84,7 +85,12 @@ export async function runScanFlow(
     extractTransactions({
       provider: ctx.provider,
       apiKey,
-      model: ctx.provider === 'deepseek' ? ctx.deepseekModel : ctx.geminiModel,
+      model:
+        ctx.provider === 'deepseek'
+          ? ctx.deepseekModel
+          : ctx.provider === 'openrouter'
+            ? ctx.openrouterModel
+            : ctx.geminiModel,
       imageBase64: image.base64,
       mimeType: image.mimeType,
       prompt: buildPrompt({

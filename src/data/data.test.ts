@@ -61,6 +61,9 @@ describe('migrations', () => {
     const settings = await loadSettings(db);
     expect(settings.targetHarian).toBe(150_000);
     expect(settings.geminiModel).toBe('gemini-2.5-flash');
+    expect(settings.scanProvider).toBe('gemini');
+    expect(settings.deepseekModel).toBe('deepseek-flash');
+    expect(settings.openrouterModel).toBe('nvidia/nemotron-3.5-super-vl:free');
     expect(settings.lastExportAt).toBeNull();
   });
 });
