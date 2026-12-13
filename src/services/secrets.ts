@@ -1,22 +1,27 @@
 import * as SecureStore from 'expo-secure-store';
 
-const API_KEY = 'untung_ojol_gemini_key';
+import type { ScanProvider } from '../core/types';
 
-export async function getApiKey(): Promise<string | null> {
+const KEYS: Record<ScanProvider, string> = {
+  gemini: 'untung_ojol_gemini_key',
+  deepseek: 'untung_ojol_deepseek_key',
+};
+
+export async function getApiKey(provider: ScanProvider = 'gemini'): Promise<string | null> {
   try {
-    const value = await SecureStore.getItemAsync(API_KEY);
+    const value = await SecureStore.getItemAsync(KEYS[provider]);
     return value && value.trim() ? value.trim() : null;
   } catch {
     return null;
   }
 }
 
-export async function setApiKey(value: string | null): Promise<void> {
+export async function setApiKey(provider: ScanProvider, value: string | null): Promise<void> {
   if (!value || !value.trim()) {
-    await SecureStore.deleteItemAsync(API_KEY);
+    await SecureStore.deleteItemAsync(KEYS[provider]);
     return;
   }
-  await SecureStore.setItemAsync(API_KEY, value.trim());
+  await SecureStore.setItemAsync(KEYS[provider], value.trim());
 }
 
 export function maskKey(value: string | null): string {

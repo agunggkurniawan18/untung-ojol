@@ -39,3 +39,23 @@ network call is a thin adapter around them.
 - A personal API key inside a personal app is acceptable here. If this ever becomes multi-user the
   key must move behind a proxy — that is a new ADR, not a tweak.
 - On-device OCR stays possible later: it would replace the adapter, not the domain rules.
+
+## Amendment (2026-12-13): the provider is pluggable
+
+Scanning is not tied to Gemini. Two providers are supported and the driver picks one in
+Pengaturan, each with its own key in the keychain:
+
+- **Gemini** (`gemini-2.5-flash`) — native `generateContent` with a response schema, free daily
+  quota, the default.
+- **DeepSeek** (`deepseek-flash`) — OpenAI-compatible `/chat/completions`, image sent as a
+  base64 `image_url` part, `response_format: {"type":"json_object"}`. Docs confirm the model
+  reads text from screenshots.
+
+What this changes in the code: the request shapes are built by a pure function
+(`buildProviderRequest`) so the wire format is unit-tested without network, and the HTTP adapter
+retries once without structured-output options when a provider rejects them. The prompt, the
+draf scan normalisation, dedupe and the Konfirmasi scan screen are provider-agnostic; adding a
+third provider is one branch in the request builder plus one settings entry.
+
+What it does not change: nothing is written before confirmation (ADR-0002 still holds), the key
+stays on the device, and the app still works fully without any provider configured.

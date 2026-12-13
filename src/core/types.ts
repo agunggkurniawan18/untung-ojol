@@ -72,9 +72,13 @@ export interface ScanDraft {
   duplicateOf: string | null;
 }
 
+export type ScanProvider = 'gemini' | 'deepseek';
+
 export interface Settings {
   targetHarian: number;
+  scanProvider: ScanProvider;
   geminiModel: string;
+  deepseekModel: string;
   lastExportAt: string | null;
 }
 

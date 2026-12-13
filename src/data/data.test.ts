@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { balances } from '../core/ledger';
-import { CATEGORY_IDS, migrate, WALLET_SALDO, WALLET_TUNAI } from './schema';
+import { CATEGORY_IDS, LATEST_SCHEMA_VERSION, migrate, WALLET_SALDO, WALLET_TUNAI } from './schema';
 import { getRawSettings, listCategories, listWallets, loadSettings, setSetting } from './catalog';
 import { createNodeDb } from './node-db';
 import type { Db } from './db';
@@ -54,7 +54,7 @@ describe('migrations', () => {
     expect(await listWallets(db)).toHaveLength(2);
     expect(await listCategories(db)).toHaveLength(13);
     const version = await db.first<{ user_version: number }>('PRAGMA user_version');
-    expect(version?.user_version).toBe(1);
+    expect(version?.user_version).toBe(LATEST_SCHEMA_VERSION);
   });
 
   it('seeds default settings', async () => {

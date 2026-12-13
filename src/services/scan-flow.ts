@@ -1,7 +1,7 @@
 import { markDuplicates } from '../core/scan/dedupe';
 import { normalizeScanRows } from '../core/scan/normalize';
-import type { Category, ScanDraft, Transaction } from '../core/types';
-import { ScanError, extractTransactions } from './gemini';
+import type { Category, ScanDraft, ScanProvider, Transaction } from '../core/types';
+import { ScanError, buildPrompt, extractTransactions } from './scan-ai';
 import { pickImage, prepareImage, type PickSource } from './images';
 import { getApiKey } from './secrets';
 
@@ -14,7 +14,9 @@ export interface ScanFlowContext {
   categories: Category[];
   /** Already-stored rows, used to flag duplicates before the driver sees the list. */
   transactions: Transaction[];
-  model: string;
+  provider: ScanProvider;
+  geminiModel: string;
+  deepseekModel: string;
 }
 
 export type ScanStage = 'prepare' | 'read';
@@ -72,7 +74,7 @@ export async function runScanFlow(
   options.onStage?.('prepare');
   const image = await guarded(() => prepareImage(uri));
 
-  const apiKey = await getApiKey();
+  const apiKey = await getApiKey(ctx.provider);
   if (!apiKey) {
     throw new ScanError('no_key', 'API key scan belum diisi. Buka Pengaturan untuk mengisinya.');
   }
@@ -80,14 +82,17 @@ export async function runScanFlow(
   options.onStage?.('read');
   const rows = await guarded(() =>
     extractTransactions({
+      provider: ctx.provider,
       apiKey,
-      model: ctx.model,
+      model: ctx.provider === 'deepseek' ? ctx.deepseekModel : ctx.geminiModel,
       imageBase64: image.base64,
       mimeType: image.mimeType,
-      today: ctx.today,
-      tzOffsetMinutes: ctx.tzOffsetMinutes,
-      categoryNames: ctx.categories.map((category) => category.name),
-      source,
+      prompt: buildPrompt({
+        today: ctx.today,
+        tzOffsetMinutes: ctx.tzOffsetMinutes,
+        categoryNames: ctx.categories.map((category) => category.name),
+        source,
+      }),
     }),
   );
 

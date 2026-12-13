@@ -1,4 +1,4 @@
-import type { Category, Settings, Wallet } from '../core/types';
+import type { Category, ScanProvider, Settings, Wallet } from '../core/types';
 import type { Db } from './db';
 
 interface WalletRow {
@@ -49,6 +49,8 @@ export async function listCategories(db: Db): Promise<Category[]> {
 
 export const DEFAULT_TARGET_HARIAN = 150_000;
 export const DEFAULT_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_DEEPSEEK_MODEL = 'deepseek-flash';
+export const DEFAULT_SCAN_PROVIDER: ScanProvider = 'gemini';
 
 function parseNumber(raw: string | undefined, fallback: number): number {
   if (raw === undefined) return fallback;
@@ -82,7 +84,10 @@ export async function loadSettings(db: Db): Promise<Settings> {
   const raw = await getRawSettings(db);
   return {
     targetHarian: parseNumber(raw.target_harian, DEFAULT_TARGET_HARIAN),
+    scanProvider:
+      parseString(raw.scan_provider, DEFAULT_SCAN_PROVIDER) === 'deepseek' ? 'deepseek' : 'gemini',
     geminiModel: parseString(raw.gemini_model, DEFAULT_MODEL),
+    deepseekModel: parseString(raw.deepseek_model, DEFAULT_DEEPSEEK_MODEL),
     lastExportAt: raw.last_export_at ? parseString(raw.last_export_at, '') || null : null,
   };
 }

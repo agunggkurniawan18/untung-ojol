@@ -4,7 +4,9 @@ import { balances as computeBalances } from '../core/ledger';
 import { localDateOf, tzOffsetMinutesNow } from '../core/period';
 import type { Category, Settings, Shift, Transaction, Wallet } from '../core/types';
 import {
+  DEFAULT_DEEPSEEK_MODEL,
   DEFAULT_MODEL,
+  DEFAULT_SCAN_PROVIDER,
   DEFAULT_TARGET_HARIAN,
   listCategories,
   listWallets,
@@ -30,7 +32,9 @@ import {
 
 export const DEFAULT_SETTINGS: Settings = {
   targetHarian: DEFAULT_TARGET_HARIAN,
+  scanProvider: DEFAULT_SCAN_PROVIDER,
   geminiModel: DEFAULT_MODEL,
+  deepseekModel: DEFAULT_DEEPSEEK_MODEL,
   lastExportAt: null,
 };
 
@@ -217,8 +221,14 @@ export const useLedger = create<LedgerState>((set, get) => ({
     if (patch.targetHarian !== undefined) {
       await setSetting(db, 'target_harian', Math.max(0, Math.round(patch.targetHarian)));
     }
+    if (patch.scanProvider !== undefined) {
+      await setSetting(db, 'scan_provider', patch.scanProvider);
+    }
     if (patch.geminiModel !== undefined) {
       await setSetting(db, 'gemini_model', patch.geminiModel);
+    }
+    if (patch.deepseekModel !== undefined) {
+      await setSetting(db, 'deepseek_model', patch.deepseekModel);
     }
     if (patch.lastExportAt !== undefined) {
       await setSetting(db, 'last_export_at', patch.lastExportAt ?? '');

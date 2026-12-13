@@ -7,20 +7,21 @@ import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { buildExport, exportFileName, parseExport, serializeExport } from '../core/backup';
 import { formatRupiah, parseRupiahText } from '../core/money';
 import { MONTH_NAMES } from '../core/period';
-import type { Snapshot } from '../core/types';
+import type { ScanProvider, Snapshot } from '../core/types';
 import { getDb } from '../data/expo-db';
 import { loadSnapshot, replaceAll } from '../data/snapshot';
 import { pickJsonFile, shareJsonFile } from '../services/files';
 import { getApiKey, maskKey, setApiKey } from '../services/secrets';
 import { currentLocalDate, describeError, useLedger } from '../state/store';
-import { DEFAULT_MODEL } from '../data/catalog';
+import { DEFAULT_DEEPSEEK_MODEL, DEFAULT_MODEL } from '../data/catalog';
+import { Segmented } from '../ui/parts';
 import { AppText, Button, Card, Divider, ErrorNote, Screen, SectionLabel } from '../ui/primitives';
 import { colors, radius, space } from '../ui/theme';
 
 const DAY_MS = 86_400_000;
 const STALE_AFTER_DAYS = 7;
 
-type Job = 'target' | 'key' | 'model' | 'export' | 'import' | null;
+type Job = 'target' | 'provider' | 'key' | 'model' | 'export' | 'import' | null;
 
 /** Age of the last backup in whole local days, or null when it never happened (or is unreadable). */
 function backupAgeDays(lastExportAt: string | null, now: number): number | null {
@@ -45,8 +46,12 @@ export default function PengaturanScreen() {
 
   const [targetDraft, setTargetDraft] = useState<string | null>(null);
   const [keyDraft, setKeyDraft] = useState('');
-  const [keyMask, setKeyMask] = useState('Memuat…');
-  const [hasKey, setHasKey] = useState(false);
+  // Tied to the provider it was read for, so switching provider never shows a stale key.
+  const [keyInfo, setKeyInfo] = useState<{
+    provider: ScanProvider;
+    mask: string;
+    has: boolean;
+  } | null>(null);
   const [modelEdit, setModelEdit] = useState<{ draft: string; base: string } | null>(null);
   // Snapshot the clock once; the backup banner does not need to tick while the screen is open.
   const [openedAt] = useState(() => Date.now());
@@ -54,22 +59,48 @@ export default function PengaturanScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const provider: ScanProvider = settings.scanProvider;
+  const activeModel = provider === 'deepseek' ? settings.deepseekModel : settings.geminiModel;
+  const defaultModel = provider === 'deepseek' ? DEFAULT_DEEPSEEK_MODEL : DEFAULT_MODEL;
+
   useEffect(() => {
     let active = true;
-    void getApiKey()
+    void getApiKey(provider)
       .then((key) => {
         if (!active) return;
-        setHasKey(Boolean(key));
         // Only the mask is kept in component state — never the full key.
-        setKeyMask(maskKey(key));
+        setKeyInfo({ provider, mask: maskKey(key), has: Boolean(key) });
+        setKeyDraft('');
       })
       .catch(() => {
-        if (active) setKeyMask('Tidak bisa dibaca');
+        if (active) setKeyInfo({ provider, mask: 'Tidak bisa dibaca', has: false });
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [provider]);
+
+  const keyReady = keyInfo?.provider === provider;
+  const keyMask = keyReady ? keyInfo.mask : 'Memuat…';
+  const hasKey = keyReady ? keyInfo.has : false;
+
+  async function changeProvider(next: ScanProvider) {
+    if (next === provider) return;
+    begin('provider');
+    try {
+      await updateSettings({ scanProvider: next });
+      setModelEdit(null);
+      setNotice(
+        next === 'deepseek'
+          ? 'Scan sekarang memakai DeepSeek. Isi API key DeepSeek di bawah.'
+          : 'Scan sekarang memakai Gemini.',
+      );
+    } catch (caught) {
+      setError(describeError(caught));
+    } finally {
+      setJob(null);
+    }
+  }
 
   const targetParsed = targetDraft === null ? null : parseRupiahText(targetDraft);
   const targetSaveable =
@@ -77,8 +108,7 @@ export default function PengaturanScreen() {
 
   // An edit belongs to the settings value it was typed against. If settings change (save,
   // import), the stale draft stops being shown and the stored model wins.
-  const modelDraft =
-    modelEdit && modelEdit.base === settings.geminiModel ? modelEdit.draft : settings.geminiModel;
+  const modelDraft = modelEdit && modelEdit.base === activeModel ? modelEdit.draft : activeModel;
 
   const ageDays = backupAgeDays(settings.lastExportAt, openedAt);
   const backupStale = ageDays === null || ageDays >= STALE_AFTER_DAYS;
@@ -113,11 +143,12 @@ export default function PengaturanScreen() {
     }
     begin('key');
     try {
-      await setApiKey(value);
-      setHasKey(true);
-      setKeyMask(maskKey(value));
+      await setApiKey(provider, value);
+      setKeyInfo({ provider, mask: maskKey(value), has: true });
       setKeyDraft('');
-      setNotice('API key scan tersimpan. Coba scan sekali untuk memastikan key benar.');
+      setNotice(
+        `API key ${provider === 'deepseek' ? 'DeepSeek' : 'Gemini'} tersimpan. Coba scan sekali untuk memastikan key benar.`,
+      );
     } catch (caught) {
       setError(describeError(caught));
     } finally {
@@ -136,11 +167,10 @@ export default function PengaturanScreen() {
           style: 'destructive',
           onPress: () => {
             begin('key');
-            void setApiKey(null)
+            void setApiKey(provider, null)
               .then(() => {
-                setHasKey(false);
+                setKeyInfo({ provider, mask: maskKey(null), has: false });
                 setKeyDraft('');
-                setKeyMask(maskKey(null));
                 setNotice('API key scan dihapus.');
               })
               .catch((caught: unknown) => setError(describeError(caught)))
@@ -157,10 +187,12 @@ export default function PengaturanScreen() {
       setError('Nama model scan tidak boleh kosong.');
       return;
     }
-    if (value !== settings.geminiModel) {
+    if (value !== activeModel) {
       begin('model');
       try {
-        await updateSettings({ geminiModel: value });
+        await updateSettings(
+          provider === 'deepseek' ? { deepseekModel: value } : { geminiModel: value },
+        );
         setModelEdit(null);
         setNotice(`Model scan disimpan: ${value}.`);
       } catch (caught) {
@@ -327,10 +359,34 @@ export default function PengaturanScreen() {
         </AppText>
       </Card>
 
+      <SectionLabel>LAYANAN SCAN</SectionLabel>
+      <Card>
+        <AppText variant="body" tone="muted">
+          Pembaca screenshot dan struk. Gemini punya kuota gratis harian; DeepSeek dibayar per
+          pemakaian tapi biasanya lebih murah per gambar. Keduanya hanya menerima gambar yang kamu
+          pilih.
+        </AppText>
+        <Segmented
+          options={[
+            { value: 'gemini' as const, label: 'Gemini' },
+            { value: 'deepseek' as const, label: 'DeepSeek' },
+          ]}
+          value={provider}
+          onChange={(next) => void changeProvider(next)}
+        />
+        <AppText variant="caption" tone="dim">
+          {provider === 'deepseek'
+            ? 'Key dari platform.deepseek.com → API keys.'
+            : 'Key dari aistudio.google.com → Get API key.'}
+        </AppText>
+      </Card>
+
       <SectionLabel>SCAN RIWAYAT</SectionLabel>
       <Card>
         <View style={styles.rowBetween}>
-          <AppText variant="heading">API key scan</AppText>
+          <AppText variant="heading">
+            {provider === 'deepseek' ? 'API key DeepSeek' : 'API key Gemini'}
+          </AppText>
           <AppText variant="caption" tone={hasKey ? 'muted' : 'dim'}>
             {keyMask}
           </AppText>
@@ -343,7 +399,7 @@ export default function PengaturanScreen() {
           <TextInput
             value={keyDraft}
             onChangeText={setKeyDraft}
-            placeholder="Tempel API key baru"
+            placeholder={provider === 'deepseek' ? 'sk-...' : 'AIza...'}
             placeholderTextColor={colors.textDim}
             secureTextEntry
             autoCapitalize="none"
@@ -381,14 +437,15 @@ export default function PengaturanScreen() {
       <SectionLabel>MODEL SCAN</SectionLabel>
       <Card>
         <AppText variant="body" tone="muted">
-          Model Gemini yang dipakai membaca screenshot. Biarkan default kecuali scan mulai gagal
-          setelah layanan berubah.
+          {provider === 'deepseek'
+            ? 'Model DeepSeek yang dipakai membaca gambar. "deepseek-flash" menerima gambar base64 dan sudah cukup untuk screenshot riwayat.'
+            : 'Model Gemini yang dipakai membaca screenshot. Biarkan default kecuali scan mulai gagal setelah layanan berubah.'}
         </AppText>
         <View style={styles.inputRow}>
           <TextInput
             value={modelDraft}
-            onChangeText={(text) => setModelEdit({ draft: text, base: settings.geminiModel })}
-            placeholder={DEFAULT_MODEL}
+            onChangeText={(text) => setModelEdit({ draft: text, base: activeModel })}
+            placeholder={defaultModel}
             placeholderTextColor={colors.textDim}
             autoCapitalize="none"
             autoCorrect={false}
@@ -399,14 +456,14 @@ export default function PengaturanScreen() {
           <Button
             label="Simpan"
             variant="secondary"
-            disabled={!modelDraft.trim() || modelDraft.trim() === settings.geminiModel || busy}
+            disabled={!modelDraft.trim() || modelDraft.trim() === activeModel || busy}
             loading={job === 'model'}
             onPress={() => void saveModel()}
             style={styles.inputButton}
           />
         </View>
         <AppText variant="caption" tone="dim">
-          Tersimpan: {settings.geminiModel}
+          Tersimpan: {activeModel}
         </AppText>
       </Card>
 

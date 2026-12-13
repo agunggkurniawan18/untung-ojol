@@ -18,10 +18,15 @@ bundles. If a native module is ever added, build with EAS instead of locally.
 
 ## Scan
 
-Scanning screenshots and receipts calls Gemini from the phone with your own key:
+Scanning screenshots and receipts calls a vision model from the phone with your own key. Two
+providers are supported, switchable in Pengaturan:
 
-1. Get a key from Google AI Studio.
-2. Open **Pengaturan → API key scan** in the app and paste it (stored in `expo-secure-store`).
+- **Gemini** (`gemini-2.5-flash`) — free daily quota, the default. Key from Google AI Studio.
+- **DeepSeek** (`deepseek-flash`) — OpenAI-compatible, image via base64 `image_url`, billed per use.
+  Key from `platform.deepseek.com`.
+
+1. Open **Pengaturan → Layanan scan**, pick the provider.
+2. Paste that provider's key in **API key** (stored in `expo-secure-store`).
 3. From Beranda, tap **Scan riwayat ojol**, pick a screenshot of Gojek/Grab riwayat, then check the
    drafts on **Konfirmasi scan** before saving.
 

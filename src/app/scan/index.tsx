@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { tzOffsetMinutesNow } from '../../core/period';
-import { ScanError, type ScanFailureCode } from '../../services/gemini';
+import { ScanError, type ScanFailureCode } from '../../services/scan-ai';
 import type { PickSource } from '../../services/images';
 import { runScanFlow, type ScanStage } from '../../services/scan-flow';
 import { getApiKey } from '../../services/secrets';
@@ -93,7 +93,9 @@ export default function ScanScreen() {
           tzOffsetMinutes: clock.tzOffsetMinutes,
           categories,
           transactions,
-          model: settings.geminiModel,
+          provider: settings.scanProvider,
+          geminiModel: settings.geminiModel,
+          deepseekModel: settings.deepseekModel,
         },
         { onStage: (stage) => setBusy({ pick, stage }) },
       );

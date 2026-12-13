@@ -100,7 +100,14 @@ INSERT INTO settings (key, value) VALUES
   ('gemini_model', '"gemini-2.5-flash"');
 `;
 
-const MIGRATIONS: string[] = [MIGRATION_001];
+const MIGRATION_002 = `
+INSERT INTO settings (key, value) VALUES ('scan_provider', '"gemini"')
+  ON CONFLICT(key) DO NOTHING;
+INSERT INTO settings (key, value) VALUES ('deepseek_model', '"deepseek-flash"')
+  ON CONFLICT(key) DO NOTHING;
+`;
+
+const MIGRATIONS: string[] = [MIGRATION_001, MIGRATION_002];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.length;
 
