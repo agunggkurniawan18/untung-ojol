@@ -1,0 +1,103 @@
+import { markDuplicates } from '../core/scan/dedupe';
+import { normalizeScanRows } from '../core/scan/normalize';
+import type { Category, ScanDraft, Transaction } from '../core/types';
+import { ScanError, extractTransactions } from './gemini';
+import { pickImage, prepareImage, type PickSource } from './images';
+import { getApiKey } from './secrets';
+
+/** The two shapes of image the app can read. Konfirmasi scan labels the saved rows with it. */
+export type ScanFlowSource = 'screenshot' | 'receipt';
+
+export interface ScanFlowContext {
+  today: string;
+  tzOffsetMinutes: number;
+  categories: Category[];
+  /** Already-stored rows, used to flag duplicates before the driver sees the list. */
+  transactions: Transaction[];
+  model: string;
+}
+
+export type ScanStage = 'prepare' | 'read';
+
+export interface ScanFlowOptions {
+  /** Lets the screen say what is happening instead of showing a silent spinner. */
+  onStage?: (stage: ScanStage) => void;
+}
+
+export interface ScanFlowResult {
+  drafts: ScanDraft[];
+  source: ScanFlowSource;
+}
+
+const EMPTY_MESSAGE: Record<ScanFlowSource, string> = {
+  screenshot:
+    'Tidak ada transaksi yang terbaca di screenshot ini. Pastikan nominal dan tanggal terlihat jelas, lalu coba gambar lain.',
+  receipt:
+    'Struk ini tidak terbaca. Pastikan seluruh struk masuk ke foto dan nominal totalnya terlihat, lalu coba lagi.',
+};
+
+const FALLBACK_MESSAGE = 'Scan gagal. Coba lagi.';
+
+function sourceOf(pick: PickSource): ScanFlowSource {
+  return pick === 'screenshot' ? 'screenshot' : 'receipt';
+}
+
+/** Keeps every failure the screen has to explain a ScanError with its code intact. */
+async function guarded<T>(task: () => Promise<T>): Promise<T> {
+  try {
+    return await task();
+  } catch (error) {
+    if (error instanceof ScanError) throw error;
+    const message = error instanceof Error && error.message ? error.message : FALLBACK_MESSAGE;
+    throw new ScanError('bad_response', message);
+  }
+}
+
+/**
+ * Pick an image → downscale it → read the key → ask the vision model → normalise the rows
+ * → flag duplicates. Returns `null` when the driver backed out of the picker (nothing
+ * happened, nothing is stored). Every other failure is a `ScanError` with a message the
+ * screen can show as-is.
+ */
+export async function runScanFlow(
+  pick: PickSource,
+  ctx: ScanFlowContext,
+  options: ScanFlowOptions = {},
+): Promise<ScanFlowResult | null> {
+  const source = sourceOf(pick);
+
+  const uri = await guarded(() => pickImage(pick));
+  if (!uri) return null;
+
+  options.onStage?.('prepare');
+  const image = await guarded(() => prepareImage(uri));
+
+  const apiKey = await getApiKey();
+  if (!apiKey) {
+    throw new ScanError('no_key', 'API key scan belum diisi. Buka Pengaturan untuk mengisinya.');
+  }
+
+  options.onStage?.('read');
+  const rows = await guarded(() =>
+    extractTransactions({
+      apiKey,
+      model: ctx.model,
+      imageBase64: image.base64,
+      mimeType: image.mimeType,
+      today: ctx.today,
+      tzOffsetMinutes: ctx.tzOffsetMinutes,
+      categoryNames: ctx.categories.map((category) => category.name),
+      source,
+    }),
+  );
+
+  if (rows.length === 0) throw new ScanError('empty', EMPTY_MESSAGE[source]);
+
+  const drafts = normalizeScanRows(rows, {
+    today: ctx.today,
+    tzOffsetMinutes: ctx.tzOffsetMinutes,
+    categories: ctx.categories,
+  });
+
+  return { drafts: markDuplicates(drafts, ctx.transactions), source };
+}

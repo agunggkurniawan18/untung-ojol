@@ -7,7 +7,7 @@ berjalan selamat dari aplikasi ditutup atau HP mati.
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Hanya boleh ada satu shift terbuka; memulai shift kedua ditolak dengan pesan jelas
 - [ ] Durasi berjalan tanpa harus menutup aplikasi (tick per menit cukup)
@@ -15,3 +15,8 @@ berjalan selamat dari aplikasi ditutup atau HP mati.
 - [ ] Transaksi dari hari lain tidak ikut terhitung walau tercatat saat shift
 - [ ] Setelah stop, ringkasan shift (durasi, untung, Rp/jam) tetap terlihat di Beranda
 - [ ] Unit test menutup perhitungan durasi, atribusi shift, dan ambang 10 menit
+
+
+## Result
+
+Shift start/stop on Beranda, live duration, Rp/jam with the 10-minute floor, last shift summary, one-open-shift invariant tested.

@@ -6,7 +6,7 @@ rata-rata untung per hari kerja (hari yang ada pemasukannya).
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Grafik 24 jam memakai lebar relatif terhadap jam terbaik dan menandai jam terbaik
 - [ ] Transaksi tanpa jam (mis. hasil struk) tidak mengacaukan grafik
@@ -14,3 +14,8 @@ rata-rata untung per hari kerja (hari yang ada pemasukannya).
 - [ ] Rata-rata per hari kerja membagi dengan jumlah hari yang punya pemasukan, bukan jumlah hari kalender
 - [ ] Bulan tanpa data menampilkan empty state yang menjelaskan, bukan grafik nol tanpa konteks
 - [ ] Unit test menutup bucketing per jam, batas minggu/bulan, dan pembagi hari kerja
+
+
+## Result
+
+Statistik tab: minggu/bulan switch, jam emas chart with best-hour callout, average untung per working day, empty state when a period has no income.

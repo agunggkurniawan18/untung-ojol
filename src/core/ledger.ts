@@ -118,7 +118,7 @@ export function averagePerWorkingDay(
   return { average: workingDays === 0 ? 0 : Math.round(total / workingDays), workingDays };
 }
 
-export function groupByDay(transactions: Transaction[]): Array<{ date: string; items: Transaction[] }> {
+export function groupByDay(transactions: Transaction[]): { date: string; items: Transaction[] }[] {
   const map = new Map<string, Transaction[]>();
   for (const tx of transactions) {
     const bucket = map.get(tx.localDate);

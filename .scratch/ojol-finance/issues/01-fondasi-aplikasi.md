@@ -7,7 +7,7 @@ database pertama kali dibuat, dan data bertahan setelah aplikasi ditutup.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `pnpm install`, `npx tsc --noEmit`, `npx expo export -p android` semuanya hijau
 - [ ] Database dibuat dengan migrasi `user_version`; membuka aplikasi dua kali tidak menduplikasi seed
@@ -15,3 +15,8 @@ database pertama kali dibuat, dan data bertahan setelah aplikasi ditutup.
 - [ ] Navigasi tab + route modal `+` bisa dibuka dan ditutup tanpa error
 - [ ] Tema gelap kontras tinggi terpusat di satu modul token (warna, spasi, tipografi, radius)
 - [ ] `pnpm test` berjalan dan minimal memverifikasi migrasi + seed lewat adapter `node:sqlite`
+
+
+## Result
+
+Expo SDK 58 + expo-router shell, dark theme tokens, SQLite via a portable Db seam, migrations + seed, tab navigation, 81 unit/integration tests.

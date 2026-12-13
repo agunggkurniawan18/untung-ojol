@@ -6,7 +6,7 @@ sebagai dua angka pendukung, strip 7 hari terakhir, dan daftar transaksi hari in
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Angka untung = pemasukan − pengeluaran hari itu, dan berubah langsung setelah transaksi disimpan/dihapus
 - [ ] Target harian bisa diubah dan progres menampilkan sisa atau kelebihan ("Lebih Rp 25.000 dari target")
@@ -14,3 +14,8 @@ sebagai dua angka pendukung, strip 7 hari terakhir, dan daftar transaksi hari in
 - [ ] Strip 7 hari menampilkan untung per hari dan hari ini ditandai
 - [ ] Format rupiah konsisten di seluruh kartu (`Rp 1.250.000`, tanpa desimal)
 - [ ] Unit test menutup `summarize` dan `dailySeries`, termasuk hari kosong dan transisi bulan
+
+
+## Result
+
+Beranda hero: untung hari ini, target harian progress, masuk/keluar, 7-day strip, today list, honest empty state.

@@ -8,7 +8,7 @@ transaksi hari ini muncul di Beranda dengan tombol hapus.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Menambah pemasukan menaikkan saldo dompet yang dipilih dan menaikkan pemasukan hari ini
 - [ ] Menambah pengeluaran menurunkan saldo dompet dan menurunkan untung hari ini
@@ -18,3 +18,8 @@ transaksi hari ini muncul di Beranda dengan tombol hapus.
 - [ ] Transaksi tersimpan bertahan setelah aplikasi ditutup dan dibuka lagi
 - [ ] Menghapus transaksi mengembalikan saldo dan untung ke nilai sebelumnya
 - [ ] Unit test menutup: saldo turunan, cairkan bukan pemasukan, dan tanggal lokal saat insert
+
+
+## Result
+
+Quick-add modal (Pemasukan/Pengeluaran/Cairkan) with a big keypad, category chips, wallet picker, date stepper; manual entry through one batch insert path.

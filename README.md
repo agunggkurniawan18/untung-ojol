@@ -1,0 +1,50 @@
+# Untung Ojol
+
+Offline-first finance tracker for an Indonesian ojek online driver. One number matters: **untung** —
+what is left after bensin, setoran, and the running cost of the bike, divided by the hours worked.
+
+Read `CONTEXT.md` first: the glossary (untung, cairkan, dompet, shift, draf scan) is load-bearing.
+Decisions live in `docs/adr/`.
+
+## Run it on an Android phone
+
+```bash
+pnpm install
+npx expo start          # then scan the QR with Expo Go on the phone
+```
+
+No Android SDK is needed for this path: everything in v1 is JavaScript plus modules Expo Go already
+bundles. If a native module is ever added, build with EAS instead of locally.
+
+## Scan
+
+Scanning screenshots and receipts calls Gemini from the phone with your own key:
+
+1. Get a key from Google AI Studio.
+2. Open **Pengaturan → API key scan** in the app and paste it (stored in `expo-secure-store`).
+3. From Beranda, tap **Scan riwayat ojol**, pick a screenshot of Gojek/Grab riwayat, then check the
+   drafts on **Konfirmasi scan** before saving.
+
+Everything else works with no key and no internet.
+
+## Commands
+
+```bash
+pnpm test                   # vitest: pure core + real SQL through node:sqlite
+npx tsc --noEmit            # typecheck
+npx expo lint               # lint
+npx expo export -p android  # bundle gate, no device or SDK required
+```
+
+## Shape
+
+| Path | Holds |
+| --- | --- |
+| `src/core/` | Pure domain: money, periods, ledger, shift, scan normalisation, dedupe, backup. No React, no I/O, clock injected. |
+| `src/data/` | Migrations and SQL behind a small `Db` interface; `expo-sqlite` in the app, `node:sqlite` in tests. |
+| `src/services/` | I/O adapters: Gemini vision, image prep, secure key, file export/import. |
+| `src/state/` | Zustand store (ledger + scan drafts). |
+| `src/ui/` | Theme tokens, primitives, parts, the transaction form. |
+| `src/app/` | Expo Router screens only. |
+
+Money is integer rupiah. Balances are derived from transactions on every read, never stored.

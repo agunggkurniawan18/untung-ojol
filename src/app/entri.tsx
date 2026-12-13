@@ -1,12 +1,30 @@
-import { Screen, AppText } from '../ui/primitives';
+import { router } from 'expo-router';
 
-export default function Placeholder() {
+import { useLedger } from '../state/store';
+import { TransactionForm } from '../ui/transaction-form';
+
+export default function EntriScreen() {
+  const addTransactions = useLedger((state) => state.addTransactions);
+
   return (
-    <Screen>
-      <AppText variant="heading">entri</AppText>
-      <AppText variant="body" tone="muted">
-        Layar ini sedang dikerjakan.
-      </AppText>
-    </Screen>
+    <TransactionForm
+      mode="create"
+      onSubmit={async (value) => {
+        await addTransactions([
+          {
+            kind: value.kind,
+            amount: value.amount,
+            walletId: value.walletId,
+            walletTo: value.walletTo,
+            categoryId: value.categoryId,
+            occurredAt: value.occurredAt,
+            localDate: value.localDate,
+            note: value.note,
+            source: 'manual',
+          },
+        ]);
+        router.back();
+      }}
+    />
   );
 }

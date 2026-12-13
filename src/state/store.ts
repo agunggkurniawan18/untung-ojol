@@ -134,8 +134,15 @@ export const useLedger = create<LedgerState>((set, get) => ({
     set({ busy: true });
     try {
       const db = await getDb();
-      const shiftId = get().openShift?.id ?? null;
-      const rows = inputs.map((input) => ({ ...input, shiftId: input.shiftId ?? shiftId }));
+      // Only today's rows belong to the running shift: a scanned screenshot from last
+      // week must not inflate this shift's Rp/jam.
+      const shift = get().openShift;
+      const today = currentLocalDate();
+      const rows = inputs.map((input) => ({
+        ...input,
+        shiftId:
+          input.shiftId ?? (shift && input.localDate === today ? shift.id : null),
+      }));
       const { inserted } = await insertTransactions(db, rows);
       await get().reload();
       return inserted;

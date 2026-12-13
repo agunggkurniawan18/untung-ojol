@@ -17,7 +17,7 @@ export function Segmented<T extends string>({
   value,
   onChange,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -113,7 +113,7 @@ export function ShiftCard() {
   const closedToday = shifts.find(
     (shift) =>
       shift.endedAt !== null &&
-      localDateOf(shift.startedAt, tzOffsetMinutesNow(Date.now())) === today,
+      localDateOf(shift.startedAt, tzOffsetMinutesNow(shift.startedAt)) === today,
   );
 
   const shift: Shift | null = openShift ?? closedToday ?? null;

@@ -6,10 +6,15 @@ screenshot, hanya berbeda cara membaca gambar.
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Tombol "Foto struk" membuka kamera dan menghasilkan draf
 - [ ] Struk bensin dengan total besar dan tanggal terbaca benar; kategori ditebak masuk akal (Bensin/Servis/Parkir)
 - [ ] Struk yang tidak terbaca memberi pesan jelas, bukan draf kosong yang membingungkan
 - [ ] Foto struk bisa juga dipilih dari galeri
 - [ ] Draf struk melewati jalur konfirmasi dan penyimpanan yang sama persis dengan scan screenshot
+
+
+## Result
+
+Receipt scan via camera or gallery through the same pipeline and confirmation screen; receipt-specific prompt and copy.

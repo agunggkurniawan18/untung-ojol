@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { dailySeries, filterRange, summarize } from '../../core/ledger';
 import { formatLongDate } from '../../core/period';
-import { summarizeShift } from '../../core/shift';
 import { useLedger } from '../../state/store';
 import {
   DayStrip,
@@ -23,8 +22,6 @@ export default function BerandaScreen() {
   const wallets = useLedger((state) => state.wallets);
   const categories = useLedger((state) => state.categories);
   const settings = useLedger((state) => state.settings);
-  const openShift = useLedger((state) => state.openShift);
-  const shifts = useLedger((state) => state.shifts);
   const error = useLedger((state) => state.error);
 
   const todayTransactions = useMemo(
@@ -33,11 +30,6 @@ export default function BerandaScreen() {
   );
   const summary = useMemo(() => summarize(todayTransactions), [todayTransactions]);
   const series = useMemo(() => dailySeries(transactions, today, 7), [transactions, today]);
-  const lastShift = useMemo(() => {
-    if (!openShift) return null;
-    return summarizeShift(openShift, transactions, Date.now());
-  }, [openShift, transactions]);
-
   const hasHistory = transactions.length > 0;
 
   return (
@@ -122,11 +114,6 @@ export default function BerandaScreen() {
         </AppText>
       ) : null}
 
-      {lastShift && lastShift.perHour !== null ? (
-        <AppText variant="caption" tone="dim" style={styles.hint}>
-          Shift berjalan: {lastShift.count} transaksi tercatat.
-        </AppText>
-      ) : null}
     </Screen>
   );
 }

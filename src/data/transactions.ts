@@ -69,7 +69,7 @@ export async function listTransactions(
   filter: TransactionFilter = {},
 ): Promise<Transaction[]> {
   const where: string[] = [];
-  const params: Array<string | number> = [];
+  const params: (string | number)[] = [];
 
   if (filter.from) {
     where.push('local_date >= ?');
@@ -176,9 +176,9 @@ export async function updateTransaction(
   patch: TransactionPatch,
 ): Promise<void> {
   const assignments: string[] = [];
-  const params: Array<string | number | null> = [];
+  const params: (string | number | null)[] = [];
 
-  for (const [key, column] of Object.entries(COLUMNS) as Array<[keyof TransactionPatch, string]>) {
+  for (const [key, column] of Object.entries(COLUMNS) as [keyof TransactionPatch, string][]) {
     if (!(key in patch)) continue;
     assignments.push(`${column} = ?`);
     const value = patch[key];

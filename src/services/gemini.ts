@@ -117,7 +117,7 @@ async function post(request: ExtractRequest, withSchema: boolean): Promise<Respo
 }
 
 function textFromResponse(payload: unknown): string {
-  const candidates = (payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> })
+  const candidates = (payload as { candidates?: { content?: { parts?: { text?: string }[] } }[] })
     .candidates;
   const parts = candidates?.[0]?.content?.parts ?? [];
   return parts.map((part) => part.text ?? '').join('').trim();

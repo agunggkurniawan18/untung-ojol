@@ -6,7 +6,7 @@ catatan, membuka satu transaksi untuk diedit, dan menghapusnya dengan konfirmasi
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Grup harian urut terbaru dulu, masing-masing menampilkan pemasukan, pengeluaran, dan untung hari itu
 - [ ] Filter jenis dan pencarian catatan bisa dikombinasikan dan hasilnya benar
@@ -15,3 +15,8 @@ catatan, membuka satu transaksi untuk diedit, dan menghapusnya dengan konfirmasi
 - [ ] Hapus meminta konfirmasi dan tidak bisa dibatalkan tanpa mencatat ulang
 - [ ] Ribuan transaksi tetap responsif (daftar virtual, tidak memuat ulang seluruh tabel per render)
 - [ ] Integration test menutup query filter/pencarian dan update tanggal lewat adapter `node:sqlite`
+
+
+## Result
+
+Riwayat tab: day-grouped SectionList, kind filter plus note search, per-day untung, empty state; pure filter/grouping helpers tested.

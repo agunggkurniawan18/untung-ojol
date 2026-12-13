@@ -8,7 +8,7 @@ persetujuan.
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Memilih gambar menampilkan loading yang jelas, lalu daftar draf; membatalkan tidak menyimpan apa pun
 - [ ] Nominal `Rp 12.500`, `12500`, dan format bertitik semuanya terbaca benar; arah pemasukan/pengeluaran benar
@@ -18,3 +18,8 @@ persetujuan.
 - [ ] Tanpa API key: pesan jelas + tombol menuju Pengaturan; tanpa internet: pesan offline; key salah: pesan 401/403
 - [ ] Seluruh alur inti tetap bisa dipakai tanpa API key
 - [ ] Unit test menutup normalisasi baris scan, fallback kategori, dan dedupe
+
+
+## Result
+
+Screenshot scan: pick image, downscale, Gemini structured output (with plain-text retry), draft normalisation, duplicate flagging, Konfirmasi scan screen, one-batch save. Explicit no-key/auth/rate/offline/empty states.

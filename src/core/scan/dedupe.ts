@@ -68,6 +68,6 @@ export function countSelected(drafts: ScanDraft[]): number {
 export function selectedToTransactions(
   drafts: ScanDraft[],
   build: (draft: ScanDraft) => Omit<Transaction, 'id' | 'createdAt'>,
-): Array<Omit<Transaction, 'id' | 'createdAt'>> {
+): Omit<Transaction, 'id' | 'createdAt'>[] {
   return drafts.filter((draft) => draft.selected && draft.amount > 0).map(build);
 }
