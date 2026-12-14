@@ -190,6 +190,12 @@ export default function KonfirmasiScanScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         {failure ? <ErrorNote message={failure} /> : null}
+        {selected.length === 0 && drafts.length > 0 ? (
+          <AppText variant="caption" tone="muted">
+            Tidak ada yang dipilih. Baris bertanda “Sudah tercatat” tidak dicentang otomatis —
+            centang manual kalau memang transaksi baru, atau ketuk barisnya untuk membetulkan.
+          </AppText>
+        ) : null}
         <View style={styles.footerSummary}>
           <AppText variant="caption" tone="muted">
             {`${selected.length} dari ${drafts.length} draf dipilih`}

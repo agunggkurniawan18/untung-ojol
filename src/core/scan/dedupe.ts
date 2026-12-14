@@ -7,15 +7,23 @@ export function normalizeTitleForMatch(title: string | null | undefined): string
     .trim();
 }
 
+/**
+ * Falls back on day + kind + amount + title, but the instant is part of the signature:
+ * a driver can legitimately take two Rp 12.500 GoRide orders on the same day, and those
+ * must not be treated as the same transaction. Re-scanning the same screenshot still
+ * matches, because the rows carry the same occurredAt.
+ */
 function signatureOf(part: {
   localDate: string;
   kind: string;
   amount: number;
   title: string | null;
+  occurredAt: number;
 }): string | null {
   const title = normalizeTitleForMatch(part.title);
   if (!title) return null;
-  return `${part.localDate}|${part.kind}|${Math.round(part.amount)}|${title}`;
+  const minute = Math.floor(part.occurredAt / 60_000);
+  return `${part.localDate}|${part.kind}|${Math.round(part.amount)}|${title}|${minute}`;
 }
 
 /**
@@ -34,6 +42,7 @@ export function markDuplicates(drafts: ScanDraft[], existing: Transaction[]): Sc
       kind: tx.kind,
       amount: tx.amount,
       title: tx.note,
+      occurredAt: tx.occurredAt,
     });
     if (signature && !bySignature.has(signature)) bySignature.set(signature, tx.id);
   }
@@ -47,6 +56,7 @@ export function markDuplicates(drafts: ScanDraft[], existing: Transaction[]): Sc
       kind: draft.kind,
       amount: draft.amount,
       title: draft.title,
+      occurredAt: draft.occurredAt,
     });
 
     if (!duplicateOf && signature) duplicateOf = bySignature.get(signature) ?? null;

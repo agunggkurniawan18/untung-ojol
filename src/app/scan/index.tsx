@@ -221,6 +221,9 @@ export default function ScanScreen() {
       {failure && !busy ? (
         <Card style={styles.errorCard}>
           <ErrorNote message={failure.message} />
+          <AppText variant="caption" tone="dim">
+            {`Diagnostik: ${failure.code} · ${provider} · ${failure.pick}`}
+          </AppText>
           {needsKeyFix ? (
             <Button
               label="Buka Pengaturan"

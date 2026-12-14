@@ -64,21 +64,33 @@ describe('markDuplicates', () => {
     expect(countSelected(result)).toBe(0);
   });
 
-  it('flags the same day, kind, amount and title', () => {
+  it('flags the same day, kind, amount, title and minute', () => {
     const result = markDuplicates(
-      [draft({ amount: 12_000, kind: 'income', title: 'Order Gojek' })],
-      [existing({ amount: 12_000, kind: 'income', note: 'order gojek' })],
+      [draft({ amount: 12_000, kind: 'income', title: 'Order Gojek', occurredAt: 1_000_000 })],
+      [existing({ amount: 12_000, kind: 'income', note: 'order gojek', occurredAt: 1_000_000 })],
     );
     expect(result[0].duplicateOf).toBeTruthy();
+  });
+
+  it('keeps two real orders with the same amount and title but different times', () => {
+    const result = markDuplicates(
+      [
+        draft({ amount: 12_500, kind: 'income', title: 'GoRide', occurredAt: 600_000 }),
+        draft({ amount: 12_500, kind: 'income', title: 'GoRide', occurredAt: 900_000 }),
+      ],
+      [existing({ amount: 12_500, kind: 'income', note: 'GoRide', occurredAt: 300_000 })],
+    );
+    expect(result.every((item) => item.duplicateOf === null)).toBe(true);
+    expect(countSelected(result)).toBe(2);
   });
 
   it('does not flag a different day or amount', () => {
     const result = markDuplicates(
       [
-        draft({ amount: 12_000, kind: 'income', localDate: '2026-03-12' }),
-        draft({ amount: 13_000, kind: 'income', localDate: '2026-03-11' }),
+        draft({ amount: 12_000, kind: 'income', localDate: '2026-03-12', occurredAt: 1_000_000 }),
+        draft({ amount: 13_000, kind: 'income', localDate: '2026-03-11', occurredAt: 1_000_000 }),
       ],
-      [existing({ amount: 12_000, kind: 'income' })],
+      [existing({ amount: 12_000, kind: 'income', occurredAt: 1_000_000 })],
     );
     expect(result.every((item) => item.duplicateOf === null)).toBe(true);
     expect(countSelected(result)).toBe(2);
@@ -95,8 +107,8 @@ describe('markDuplicates', () => {
   it('catches duplicates inside the same batch', () => {
     const result = markDuplicates(
       [
-        draft({ amount: 20_000, kind: 'income', title: 'GoFood', externalRef: 'A1' }),
-        draft({ amount: 20_000, kind: 'income', title: 'GoFood', externalRef: 'A1' }),
+        draft({ amount: 20_000, kind: 'income', title: 'GoFood', externalRef: 'A1', occurredAt: 1 }),
+        draft({ amount: 20_000, kind: 'income', title: 'GoFood', externalRef: 'A1', occurredAt: 1 }),
       ],
       [],
     );

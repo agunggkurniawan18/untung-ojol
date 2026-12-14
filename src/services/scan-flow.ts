@@ -89,8 +89,19 @@ export async function runScanFlow(
     try {
       const ocr = await readImageOnDevice(image.uri, { source, today: ctx.today });
       rows = ocr.rows;
-    } catch {
-      throw new ScanError('bad_response', ON_DEVICE_FAILED);
+      // Kept for the diagnostics line on the scan screen: 0 lines means the OCR
+      // engine returned nothing, which is a different problem from a bad parse.
+      options.onStage?.('read');
+      if (ocr.lines.length === 0) {
+        throw new ScanError(
+          'empty',
+          'OCR tidak menemukan teks sama sekali di gambar ini. Coba screenshot yang lebih tajam atau lebih besar.',
+        );
+      }
+    } catch (error) {
+      if (error instanceof ScanError) throw error;
+      const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+      throw new ScanError('bad_response', `${ON_DEVICE_FAILED}${detail}`);
     }
     if (rows.length === 0) throw new ScanError('empty', ON_DEVICE_EMPTY);
   } else {
