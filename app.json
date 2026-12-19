@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "untungojol",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "android": {
       "package": "id.untungojol.app",
       "adaptiveIcon": {
@@ -15,8 +14,7 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "edgeToEdgeEnabled": true
+      "predictiveBackGestureEnabled": false
     },
     "plugins": [
       "expo-router",

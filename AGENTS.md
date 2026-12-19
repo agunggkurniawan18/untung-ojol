@@ -4,7 +4,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ### Issue tracker
 
-Issues and specs live as markdown under `.scratch/<feature-slug>/`; no remote tracker. See `docs/agents/issue-tracker.md`.
+Issues live as GitHub issues on `agunggkurniawan18/untung-ojol`, operated with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
