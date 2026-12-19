@@ -3,23 +3,27 @@
 Offline-first finance tracker for an Indonesian ojek online driver. One number matters: **untung** —
 what is left after bensin, setoran, and the running cost of the bike, divided by the hours worked.
 
+![The app screens](docs/preview/screens.png)
+
 Read `CONTEXT.md` first: the glossary (untung, cairkan, dompet, shift, draf scan) is load-bearing.
-Decisions live in `docs/adr/`.
+Decisions live in `docs/adr/`. Work is tracked in [Issues](https://github.com/agunggkurniawan18/untung-ojol/issues).
 
 ## Run it on an Android phone
 
+The app depends on a native OCR module (ML Kit), so **Expo Go cannot run it**. Build an APK and
+install that:
+
 ```bash
 pnpm install
-npx expo start          # then scan the QR with Expo Go on the phone
+npx eas-cli@latest build --profile preview -p android   # produces an installable APK
 ```
 
-The scan feature uses a native OCR module, so the app needs an EAS build (see `eas.json`,
-`--profile preview`). Expo Go can no longer run it: install the APK on the phone instead.
+No Android SDK or Xcode is needed locally — EAS builds in the cloud. See `eas.json`.
 
 ## Scan
 
-Scanning screenshots and receipts calls a vision model from the phone with your own key. Two
-providers are supported, switchable in Pengaturan:
+Scanning screenshots and receipts either runs on the device or calls a vision model from the phone
+with your own key. Four providers are supported, switchable in Pengaturan:
 
 - **Di HP** — ML Kit text recognition on the device. No key, no account, no internet, image never
   leaves the phone. Lower accuracy than a vision model; the confirmation screen is mandatory.
@@ -69,3 +73,7 @@ there is no native module and no server involved.
 | `src/app/` | Expo Router screens only. |
 
 Money is integer rupiah. Balances are derived from transactions on every read, never stored.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
